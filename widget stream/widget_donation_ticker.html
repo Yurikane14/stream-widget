@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Donation Ticker — Cyberpunk NeonNet</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan:   #00f5ff;
+    --neon-gold:   #ffcc00;
+    --vg: rgba(191,0,255,0.5);
+    --cg: rgba(0,245,255,0.5);
+    --gg: rgba(255,204,0,0.5);
+  }
+  
+  body {
+    background: transparent;
+    font-family: 'Share Tech Mono', monospace;
+    width: 420px;
+    overflow: hidden;
+  }
+
+  /* ── WIDGET ── */
+  .don-widget {
+    background: rgba(5,0,15,0.93);
+    border: 1px solid rgba(255,204,0,0.28);
+    box-shadow: 0 0 20px rgba(255,204,0,0.07), inset 0 0 20px rgba(255,204,0,0.02);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  .don-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 16px;
+    background: rgba(255,204,0,0.05);
+    border-bottom: 1px solid rgba(255,204,0,0.18);
+  }
+  .don-header-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--neon-gold);
+    text-shadow: 0 0 8px var(--neon-gold);
+  }
+  .don-total {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px; font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px var(--neon-cyan);
+    letter-spacing: 2px;
+  }
+
+  /* ── LISTE ── */
+  #don-list { display: flex; flex-direction:column; }
+
+  .don-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 16px;
+    border-bottom: 1px solid rgba(255,204,0,0.07);
+    position: relative;
+    overflow: hidden;
+    animation: don-in 0.4s cubic-bezier(.16,1,.3,1) both;
+  }
+  @keyframes don-in {
+    from { opacity:0; transform:translateX(-16px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+
+  /* barre gauche */
+  .don-item::before {
+    content:'';
+    position:absolute; left:0; top:0; bottom:0; width:2px;
+    background: var(--don-color, var(--neon-gold));
+    box-shadow: 0 0 8px var(--don-color, var(--neon-gold));
+  }
+
+  /* shimmer */
+  .don-item::after {
+    content:'';
+    position:absolute; top:0; left:-80px; width:60px; height:100%;
+    background: linear-gradient(90deg, transparent, rgba(255,204,0,0.05), transparent);
+    animation: don-shimmer 0.8s ease-out both;
+  }
+  @keyframes don-shimmer { from{left:-80px} to{left:110%} }
+
+  .don-rank {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; font-weight: 700;
+    color: rgba(255,255,255,0.2);
+    min-width: 18px; text-align:center;
+    flex-shrink: 0;
+  }
+  .don-rank.gold   { color: var(--neon-gold);   text-shadow:0 0 8px var(--neon-gold); }
+  .don-rank.silver { color: #aaaaaa;             text-shadow:0 0 6px rgba(170,170,170,0.5); }
+  .don-rank.bronze { color: #cc6633;             text-shadow:0 0 6px rgba(204,102,51,0.5); }
+
+  .don-body { flex:1; min-width:0; }
+  .don-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px; font-weight: 700;
+    color: #fff; letter-spacing:1px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .don-msg {
+    font-size: 11px; color:rgba(232,213,255,0.45);
+    letter-spacing:0.5px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    margin-top:1px;
+  }
+
+  .don-amount {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px; font-weight: 900;
+    color: var(--don-color, var(--neon-gold));
+    text-shadow: 0 0 8px var(--don-color, var(--neon-gold));
+    flex-shrink: 0;
+    letter-spacing: 1px;
+  }
+
+  /* old items */
+  .don-item.old { opacity:0.4; }
+  .don-item.old::before { opacity:0.3; }
+
+  /* ── FOOTER ── */
+  .don-footer {
+    padding: 7px 16px;
+    border-top: 1px solid rgba(255,204,0,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .don-footer-label {
+    font-size:9px; letter-spacing:2px; text-transform:uppercase;
+    color:rgba(232,213,255,0.25);
+  }
+  .don-footer-val {
+    font-family:'Orbitron',monospace; font-size:11px; font-weight:700;
+    color:var(--neon-violet); text-shadow:0 0 6px var(--neon-violet);
+    letter-spacing:1px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="don-widget">
+  <div class="don-header">
+    <div class="don-header-title">// TOP DONATIONS</div>
+    <div class="don-total" id="donTotal">Total : 0€</div>
+  </div>
+
+  <div id="don-list"></div>
+
+  <div class="don-footer">
+    <span class="don-footer-label">Dernier don</span>
+    <span class="don-footer-val" id="donLast">─</span>
+  </div>
+</div>
+
+<script>
+const MAX_ITEMS = 6;
+let totalAmount = 0;
+const donations = [];
+
+const COLOR_BY_RANK = {
+  0: '#ffcc00',  // or
+  1: '#aaaaaa',  // argent
+  2: '#cc6633',  // bronze
+};
+const RANK_CLASS = { 0:'gold', 1:'silver', 2:'bronze' };
+
+function addDonation({ name, amount, message }) {
+  amount = parseFloat(amount) || 0;
+  donations.unshift({ name, amount, message });
+  totalAmount += amount;
+
+  // Trier par montant décroissant pour le top
+  const sorted = [...donations].sort((a,b) => b.amount - a.amount);
+
+  renderList(sorted);
+
+  document.getElementById('donTotal').textContent =
+    'Total : ' + totalAmount.toFixed(2) + '€';
+  document.getElementById('donLast').textContent =
+    name + ' — ' + amount.toFixed(2) + '€';
+}
+
+function renderList(sorted) {
+  const list = document.getElementById('don-list');
+  list.innerHTML = '';
+
+  sorted.slice(0, MAX_ITEMS).forEach((d, i) => {
+    const color = COLOR_BY_RANK[i] || 'rgba(255,204,0,0.5)';
+    const el = document.createElement('div');
+    el.classList.add('don-item');
+    if (i >= 3) el.classList.add('old');
+    el.style.setProperty('--don-color', color);
+
+    el.innerHTML = `
+      <div class="don-rank ${RANK_CLASS[i] || ''}">#${i+1}</div>
+      <div class="don-body">
+        <div class="don-name">${escHtml(d.name)}</div>
+        ${d.message ? `<div class="don-msg">${escHtml(d.message)}</div>` : ''}
+      </div>
+      <div class="don-amount">${d.amount.toFixed(2)}€</div>
+    `;
+    list.appendChild(el);
+  });
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* Streamlabs listener */
+window.addEventListener('message', (e) => {
+  if (!e.data) return;
+  const d = e.data;
+  if (d.type === 'donation') {
+    addDonation({
+      name:    d.message?.name    || 'Anonyme',
+      amount:  d.message?.amount  || 0,
+      message: d.message?.message || '',
+    });
+  }
+});
+
+/* Démo */
+const DEMO = false;
+if (DEMO) {
+  const demos = [
+    { name:'SynthWave',  amount:50.00, message:'Super stream frr !' },
+    { name:'CyberNova',  amount:20.00, message:'' },
+    { name:'xX_Ghost',   amount:10.00, message:'Keep it up !' },
+    { name:'NightOwl',   amount:75.00, message:'Meilleur streamer 🔥' },
+    { name:'PinkNeon',   amount:5.00,  message:'' },
+    { name:'VoidRunner', amount:100.0, message:'GG WP !' },
+    { name:'Hexagon7',   amount:15.00, message:'Next level bro' },
+  ];
+  let di = 0;
+  function demoD() {
+    addDonation(demos[di % demos.length]);
+    di++;
+    setTimeout(demoD, 2800);
+  }
+  setTimeout(demoD, 1000);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+socket.on('event', function(data) {
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+  window.dispatchEvent(new MessageEvent('message', {
+    data: { type: data.type, message: msg }
+  }));
+});
+socket.on('connect', function() { console.log('Socket connecte'); });
+socket.on('disconnect', function() { console.log('Socket deconnecte'); });
+</script>
+</body>
+</html>

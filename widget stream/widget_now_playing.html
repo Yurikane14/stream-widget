@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Now Playing — Cyberpunk NeonNet</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan:   #00f5ff;
+    --vg: rgba(191,0,255,0.5);
+    --cg: rgba(0,245,255,0.5);
+  }
+  
+  body {
+    background: transparent;
+    font-family: 'Share Tech Mono', monospace;
+    width: 480px;
+    overflow: hidden;
+  }
+
+  .np-widget {
+    background: rgba(5,0,15,0.93);
+    border: 1px solid rgba(0,245,255,0.28);
+    box-shadow: 0 0 24px rgba(0,245,255,0.07), inset 0 0 20px rgba(191,0,255,0.03);
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* bord gauche animé */
+  .np-widget::before {
+    content:'';
+    position:absolute; left:0; top:0; bottom:0; width:3px;
+    background: linear-gradient(180deg, var(--neon-violet), var(--neon-cyan));
+    box-shadow: 0 0 10px var(--vg), 0 0 20px var(--cg);
+    animation: border-dance 3s ease-in-out infinite alternate;
+  }
+  @keyframes border-dance { from{opacity:0.5} to{opacity:1} }
+
+  /* coin bas-droit */
+  .np-widget::after {
+    content:'';
+    position:absolute; bottom:-1px; right:-1px;
+    width:24px; height:24px;
+    border-bottom:2px solid var(--neon-violet);
+    border-right:2px solid var(--neon-violet);
+    box-shadow: 2px 2px 8px var(--vg);
+  }
+
+  /* ── ALBUM ART placeholder ── */
+  .np-art {
+    width: 56px; height: 56px;
+    flex-shrink: 0;
+    background: rgba(191,0,255,0.08);
+    border: 1px solid rgba(191,0,255,0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    position: relative;
+    overflow: hidden;
+  }
+  .np-art::after {
+    content:'';
+    position:absolute; inset:0;
+    background: linear-gradient(135deg, rgba(191,0,255,0.15), transparent 60%);
+  }
+  /* vinyl spin effect */
+  .np-art.playing .np-vinyl {
+    animation: vinyl-spin 3s linear infinite;
+  }
+  @keyframes vinyl-spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  .np-vinyl { font-size:28px; transition:animation 0.3s; }
+
+  /* ── BODY ── */
+  .np-body { flex:1; min-width:0; }
+
+  .np-tag {
+    font-size:9px; letter-spacing:3px; text-transform:uppercase;
+    color: var(--neon-violet); text-shadow: 0 0 6px var(--neon-violet);
+    margin-bottom:4px;
+    display: flex; align-items:center; gap:6px;
+  }
+  .np-tag::before {
+    content:'';
+    width:5px; height:5px; border-radius:50%;
+    background:var(--neon-cyan); box-shadow:0 0 6px var(--neon-cyan);
+    animation: np-pulse 1s ease-in-out infinite;
+  }
+  @keyframes np-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.3;transform:scale(0.7)} }
+
+  .np-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px; font-weight: 700;
+    color: #fff; letter-spacing: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    position: relative;
+  }
+  /* scroll si trop long */
+  .np-title-inner {
+    display: inline-block;
+    white-space: nowrap;
+    animation: np-scroll var(--scroll-dur, 0s) linear infinite;
+  }
+  @keyframes np-scroll {
+    0%,15%  { transform: translateX(0); }
+    85%,100%{ transform: translateX(var(--scroll-dist, 0px)); }
+  }
+
+  .np-artist {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px; font-weight: 600;
+    color: var(--neon-cyan); text-shadow:0 0 6px var(--cg);
+    letter-spacing: 1px;
+    margin-top: 2px;
+    white-space: nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  /* ── PROGRESS BAR ── */
+  .np-progress-wrap {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .np-time {
+    font-size:10px; color:rgba(232,213,255,0.35); letter-spacing:1px;
+    min-width:34px; text-align:center;
+  }
+  .np-bar {
+    flex:1; height:4px;
+    background: rgba(0,245,255,0.08);
+    border: 1px solid rgba(0,245,255,0.15);
+    position: relative; overflow:hidden;
+    clip-path: polygon(2px 0%,100% 0%,calc(100% - 2px) 100%,0% 100%);
+  }
+  .np-bar-fill {
+    height:100%;
+    background: linear-gradient(90deg, var(--neon-violet), var(--neon-cyan));
+    box-shadow: 0 0 6px var(--cg);
+    transition: width 1s linear;
+  }
+
+  /* ── EQUALIZER BARS (right) ── */
+  .np-eq {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 32px;
+    flex-shrink:0;
+  }
+  .eq-bar {
+    width: 4px;
+    background: var(--neon-cyan);
+    box-shadow: 0 0 4px var(--neon-cyan);
+    border-radius: 1px 1px 0 0;
+    animation: eq-dance var(--spd) ease-in-out infinite alternate;
+  }
+  @keyframes eq-dance { from{height:var(--lo)} to{height:var(--hi)} }
+
+</style>
+</head>
+<body>
+
+<div class="np-widget" id="npWidget">
+  <div class="np-art playing" id="npArt">
+    <div class="np-vinyl" id="npVinyl">🎵</div>
+  </div>
+
+  <div class="np-body">
+    <div class="np-tag">NOW PLAYING</div>
+    <div class="np-title">
+      <span class="np-title-inner" id="npTitle">─ En attente d'une piste ─</span>
+    </div>
+    <div class="np-artist" id="npArtist">─</div>
+    <div class="np-progress-wrap">
+      <span class="np-time" id="npElapsed">0:00</span>
+      <div class="np-bar"><div class="np-bar-fill" id="npBarFill" style="width:0%"></div></div>
+      <span class="np-time" id="npDuration">0:00</span>
+    </div>
+  </div>
+
+  <div class="np-eq" id="npEq"></div>
+</div>
+
+<script>
+/* ── Générer les barres d'égaliseur ── */
+const eqContainer = document.getElementById('npEq');
+for (let i = 0; i < 7; i++) {
+  const b = document.createElement('div');
+  b.classList.add('eq-bar');
+  const lo = (4 + Math.random()*8) + 'px';
+  const hi = (14 + Math.random()*16) + 'px';
+  b.style.cssText = `--lo:${lo};--hi:${hi};--spd:${(0.25+Math.random()*0.4).toFixed(2)}s;height:${lo}`;
+  eqContainer.appendChild(b);
+}
+
+/* ════════════════════════════════════════
+   MOTEUR LECTEUR
+════════════════════════════════════════ */
+let totalSec = 0, elapsedSec = 0, playing = false;
+let progressInterval = null;
+
+function fmt(sec) {
+  const m = Math.floor(sec/60), s = sec%60;
+  return m + ':' + String(s).padStart(2,'0');
+}
+
+function setTrack({ title, artist, duration, progress = 0 }) {
+  totalSec   = duration || 0;
+  elapsedSec = progress;
+
+  document.getElementById('npTitle').textContent  = title  || '─';
+  document.getElementById('npArtist').textContent = artist || '─';
+  document.getElementById('npDuration').textContent = fmt(totalSec);
+
+  // Scroll titre long
+  const titleEl = document.getElementById('npTitle');
+  const inner   = titleEl.querySelector('.np-title-inner') || titleEl;
+  const overflow = inner.scrollWidth - titleEl.offsetWidth;
+  if (overflow > 10) {
+    const dur = 1 + overflow / 40;
+    inner.style.setProperty('--scroll-dur', dur + 's');
+    inner.style.setProperty('--scroll-dist', -overflow + 'px');
+  } else {
+    inner.style.setProperty('--scroll-dur', '0s');
+  }
+
+  updateProgress();
+  playing = true;
+  startProgress();
+}
+
+function updateProgress() {
+  const pct = totalSec > 0 ? Math.min(100, (elapsedSec / totalSec) * 100) : 0;
+  document.getElementById('npBarFill').style.width = pct + '%';
+  document.getElementById('npElapsed').textContent = fmt(elapsedSec);
+}
+
+function startProgress() {
+  if (progressInterval) clearInterval(progressInterval);
+  progressInterval = setInterval(() => {
+    if (!playing) return;
+    if (totalSec > 0 && elapsedSec >= totalSec) {
+      elapsedSec = 0; playing = false;
+      clearInterval(progressInterval);
+      return;
+    }
+    elapsedSec++;
+    updateProgress();
+  }, 1000);
+}
+
+/* ── Streamlabs / SE listener ── */
+window.addEventListener('message', (e) => {
+  if (!e.data) return;
+  const d = e.data;
+  // StreamElements / Streamlabs Song Request format
+  if (d.type === 'song' || d.type === 'nowPlaying') {
+    setTrack({
+      title:    d.title    || d.song    || 'Titre inconnu',
+      artist:   d.artist   || d.channel || '─',
+      duration: d.duration || d.length  || 0,
+      progress: d.progress || d.position || 0,
+    });
+  }
+});
+
+// ── Lecture Snip (Spotify) toutes les 5 secondes ──
+var lastSnip = '';
+setInterval(function() {
+  var artist = '─', title = '─';
+  
+  fetch('http://localhost:8080/Snip_Artist.txt?t=' + Date.now())
+    .then(function(r) { return r.text(); })
+    .then(function(a) {
+      artist = a.trim() || '─';
+      return fetch('http://localhost:8080/Snip_Track.txt?t=' + Date.now());
+    })
+    .then(function(r) { return r.text(); })
+    .then(function(t) {
+      title = t.trim() || '─';
+      var combined = artist + ' - ' + title;
+      if (combined === lastSnip) return;
+      lastSnip = combined;
+      setTrack({ title: title, artist: artist, duration: 0, progress: 0 });
+    })
+    .catch(function() {});
+}, 5000);
+
+/* ════════════════════════════════════════
+   DÉMO
+════════════════════════════════════════ */
+const DEMO = false;
+if (DEMO) {
+  const tracks = [
+    { title:'Cyberpunk 2077 — Never Fade Away', artist:'SAMURAI (Refused)', duration:214 },
+    { title:'Blade Runner Blues',               artist:'Vangelis',           duration:188 },
+    { title:'Ghost in the Shell OST — Making of Cyborg', artist:'Kenji Kawai', duration:195 },
+    { title:'Perturbator — Dangerous Days',     artist:'Perturbator',        duration:242 },
+    { title:'Carpenter Brut — Roller Mobster',  artist:'Carpenter Brut',     duration:203 },
+  ];
+  let ti = 0;
+  function nextTrack() {
+    setTrack(tracks[ti % tracks.length]);
+    ti++;
+  }
+  nextTrack();
+  // Passe à la suivante quand terminée
+  setInterval(() => {
+    if (!playing && totalSec > 0) nextTrack();
+  }, 2000);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+socket.on('event', function(data) {
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+  window.dispatchEvent(new MessageEvent('message', {
+    data: { type: data.type, message: msg }
+  }));
+});
+socket.on('connect', function() { console.log('Socket connecte'); });
+socket.on('disconnect', function() { console.log('Socket deconnecte'); });
+</script>
+</body>
+</html>

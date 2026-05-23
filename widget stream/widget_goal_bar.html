@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Goal Bar — Cyberpunk NeonNet</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan:   #00f5ff;
+    --vg: rgba(191,0,255,0.5);
+    --cg: rgba(0,245,255,0.5);
+  }
+  
+ body {
+    background: transparent;
+    font-family: 'Share Tech Mono', monospace;
+    width: 500px;
+    overflow: hidden;
+  }
+
+  /* ── CONTENEUR ── */
+  .goal-widget {
+    background: rgba(5,0,15,0.92);
+    border: 1px solid rgba(191,0,255,0.35);
+    box-shadow: 0 0 20px rgba(191,0,255,0.08), inset 0 0 20px rgba(191,0,255,0.03);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    padding: 14px 20px 16px;
+    position: relative;
+  }
+
+  /* coin accent */
+  .goal-widget::after {
+    content:'';
+    position:absolute; bottom:-1px; right:-1px;
+    width:22px; height:22px;
+    border-right:2px solid var(--neon-cyan);
+    border-bottom:2px solid var(--neon-cyan);
+    box-shadow: 2px 2px 8px var(--cg);
+  }
+
+  /* ── HEADER ROW ── */
+  .goal-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .goal-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .goal-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--neon-violet);
+    box-shadow: 0 0 8px var(--neon-violet);
+    animation: gdot 2s ease-in-out infinite;
+  }
+  @keyframes gdot { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  .goal-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--neon-violet);
+    text-shadow: 0 0 8px var(--neon-violet);
+    text-transform: uppercase;
+  }
+
+  .goal-counts {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 2px;
+  }
+  .goal-current { color: var(--neon-cyan); text-shadow: 0 0 8px var(--neon-cyan); }
+  .goal-sep     { color: rgba(232,213,255,0.3); margin: 0 4px; }
+  .goal-target  { color: rgba(232,213,255,0.4); }
+
+  /* ── BARRE ── */
+  .goal-bar-wrap {
+    height: 14px;
+    background: rgba(191,0,255,0.06);
+    border: 1px solid rgba(191,0,255,0.25);
+    position: relative;
+    clip-path: polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);
+    overflow: hidden;
+  }
+
+  .goal-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-violet) 0%, var(--neon-cyan) 100%);
+    box-shadow: 0 0 12px var(--vg), 0 0 24px var(--cg);
+    transition: width 1.2s cubic-bezier(.16,1,.3,1);
+    position: relative;
+  }
+
+  /* shimmer sur la barre */
+  .goal-bar-fill::after {
+    content:'';
+    position:absolute; top:0; left:-60px; width:40px; height:100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+    animation: shimmer 2.5s ease-in-out infinite;
+  }
+  @keyframes shimmer { 0%{left:-60px} 100%{left:110%} }
+
+  /* ── MILESTONE MARKS ── */
+  .goal-milestones {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+  }
+  .milestone {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: rgba(255,255,255,0.2);
+  }
+  .milestone::after {
+    content: attr(data-label);
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 9px;
+    color: rgba(232,213,255,0.3);
+    white-space: nowrap;
+    letter-spacing: 1px;
+  }
+
+  /* ── FOOTER ── */
+  .goal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+  .goal-pct {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px var(--neon-cyan);
+    letter-spacing: 2px;
+  }
+  .goal-remaining {
+    font-size: 11px;
+    color: rgba(232,213,255,0.4);
+    letter-spacing: 1px;
+  }
+
+  /* ── ANIMATION D'INCRÉMENT ── */
+  .goal-pop {
+    position: absolute;
+    top: -30px; right: 20px;
+    font-family: 'Orbitron', monospace;
+    font-size: 14px; font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px var(--neon-cyan);
+    animation: pop-up 1.5s ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes pop-up {
+    0%   { opacity:0; transform:translateY(0); }
+    20%  { opacity:1; }
+    100% { opacity:0; transform:translateY(-28px); }
+  }
+
+</style>
+</head>
+<body>
+
+<div class="goal-widget" id="goalWidget">
+  <div class="goal-top">
+    <div class="goal-label">
+      <div class="goal-dot"></div>
+      <div class="goal-title" id="goalTitle">Objectif Followers</div>
+    </div>
+    <div class="goal-counts">
+      <span class="goal-current" id="goalCurrent">0</span>
+      <span class="goal-sep">/</span>
+      <span class="goal-target" id="goalTarget">0</span>
+    </div>
+  </div>
+
+  <div class="goal-bar-wrap">
+    <div class="goal-bar-fill" id="goalFill" style="width:0%"></div>
+    <div class="goal-milestones" id="milestones"></div>
+  </div>
+
+  <div class="goal-footer">
+    <div class="goal-pct" id="goalPct">0%</div>
+    <div class="goal-remaining" id="goalRemaining">─ restants</div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   CONFIGURATION — modifie ces valeurs
+════════════════════════════════════════ */
+const CONFIG = {
+  title:   'Objectif Followers',
+  current: 0,
+  target:  50,                  // ← objectif à atteindre
+  milestones: [25, 50, 75],
+
+  // Twitch API
+  clientId:     '5m5a92it0txmnir7w5kn6qfqcbcq3m',
+  accessToken:  '40o3wlIr0lb8fj98k651wst3exSaby',
+  broadcaster:  'yurikane',
+  refreshInterval: 60,          // ← rafraîchissement auto en secondes
+};
+
+/* ════════════════════════════════════════
+   RÉCUPÉRATION DU NOMBRE DE FOLLOWERS
+   via l'API Twitch Helix
+════════════════════════════════════════ */
+async function fetchFollowerCount() {
+  try {
+    // 1. Récupérer le broadcaster_id depuis le login
+    const userRes = await fetch(
+      `https://api.twitch.tv/helix/users?login=${CONFIG.broadcaster}`,
+      {
+        headers: {
+          'Client-ID': CONFIG.clientId,
+          'Authorization': `Bearer ${CONFIG.accessToken}`,
+        }
+      }
+    );
+    const userData = await userRes.json();
+    const broadcasterId = userData?.data?.[0]?.id;
+    if (!broadcasterId) { console.error('Broadcaster introuvable'); return; }
+
+    // 2. Récupérer le total de followers
+    const follRes = await fetch(
+      `https://api.twitch.tv/helix/channels/followers?broadcaster_id=${broadcasterId}&first=1`,
+      {
+        headers: {
+          'Client-ID': CONFIG.clientId,
+          'Authorization': `Bearer ${CONFIG.accessToken}`,
+        }
+      }
+    );
+    const follData = await follRes.json();
+    const total = follData?.total ?? null;
+    if (total === null) { console.error('Réponse followers invalide', follData); return; }
+
+    CONFIG.current = total;
+    render(CONFIG.current, CONFIG.target, CONFIG.title);
+    console.log(`Followers récupérés : ${total}`);
+  } catch (err) {
+    console.error('Erreur API Twitch :', err);
+  }
+}
+
+// Chargement initial + rafraîchissement automatique
+fetchFollowerCount();
+setInterval(fetchFollowerCount, CONFIG.refreshInterval * 1000);
+
+/* ════════════════════════════════════════
+   RENDU
+════════════════════════════════════════ */
+function render(current, target, title) {
+  const pct = Math.min(100, Math.round((current / target) * 100));
+  const remaining = Math.max(0, target - current);
+
+  document.getElementById('goalTitle').textContent    = title;
+  document.getElementById('goalCurrent').textContent  = current.toLocaleString('fr-FR');
+  document.getElementById('goalTarget').textContent   = target.toLocaleString('fr-FR');
+  document.getElementById('goalFill').style.width     = pct + '%';
+  document.getElementById('goalPct').textContent      = pct + '%';
+  document.getElementById('goalRemaining').textContent = remaining.toLocaleString('fr-FR') + ' restants';
+}
+
+function buildMilestones(milestones) {
+  const el = document.getElementById('milestones');
+  el.innerHTML = '';
+  milestones.forEach(pct => {
+    const m = document.createElement('div');
+    m.classList.add('milestone');
+    m.style.left = pct + '%';
+    m.setAttribute('data-label', pct + '%');
+    el.appendChild(m);
+  });
+}
+
+function showPop(delta) {
+  const pop = document.createElement('div');
+  pop.classList.add('goal-pop');
+  pop.textContent = '+' + delta;
+  document.getElementById('goalWidget').appendChild(pop);
+  setTimeout(() => pop.remove(), 1600);
+}
+
+// Init
+buildMilestones(CONFIG.milestones);
+render(CONFIG.current, CONFIG.target, CONFIG.title);
+
+/* ════════════════════════════════════════
+   STREAMLABS WEBSOCKET LISTENER
+════════════════════════════════════════ */
+window.addEventListener('message', (e) => {
+  if (!e.data) return;
+  const d = e.data;
+
+  // Streamlabs envoie 'goalProgress' pour les objectifs widgets
+  if (d.type === 'goalProgress') {
+    const delta = d.current - CONFIG.current;
+    CONFIG.current = d.current;
+    CONFIG.target  = d.target  || CONFIG.target;
+    render(CONFIG.current, CONFIG.target, CONFIG.title);
+    if (delta > 0) showPop(delta);
+  }
+
+  // Re-fetch le vrai total Twitch sur follow/sub (délai 3s pour laisser Twitch se mettre à jour)
+  if (d.type === 'follow' || d.type === 'subscription') {
+    const prev = CONFIG.current;
+    setTimeout(async () => {
+      await fetchFollowerCount();
+      const delta = CONFIG.current - prev;
+      if (delta > 0) showPop(delta);
+    }, 3000);
+  }
+});
+
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+socket.on('event', function(data) {
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+  window.dispatchEvent(new MessageEvent('message', {
+    data: { type: data.type, message: msg }
+  }));
+});
+socket.on('connect', function() { console.log('Socket connecte'); });
+socket.on('disconnect', function() { console.log('Socket deconnecte'); });
+</script>
+</body>
+</html>

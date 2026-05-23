@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scène de Jeu — Cyberpunk Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan: #00f5ff;
+    --neon-violet-glow: rgba(191, 0, 255, 0.6);
+    --neon-cyan-glow: rgba(0, 245, 255, 0.6);
+    --dark-bg: #050008;
+    --border-violet: rgba(191, 0, 255, 0.5);
+    --border-cyan: rgba(0, 245, 255, 0.5);
+  }
+  
+body {
+    width: 1920px;
+    height: 1080px;
+    background: transparent;
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+    position: relative;
+  }
+
+  /* ── SCANLINES ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  /* ── CORNER FRAMES ── */
+  .corner {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    z-index: 10;
+  }
+  .corner::before, .corner::after { content: ''; position: absolute; background: var(--neon-cyan); }
+  .corner::before { width: 100%; height: 3px; box-shadow: 0 0 10px var(--neon-cyan-glow), 0 0 20px var(--neon-cyan-glow); }
+  .corner::after  { width: 3px; height: 100%; box-shadow: 0 0 10px var(--neon-cyan-glow), 0 0 20px var(--neon-cyan-glow); }
+
+  .corner-tl { top: 20px; left: 20px; }
+  .corner-tr { top: 20px; right: 20px; transform: scaleX(-1); }
+  .corner-bl { bottom: 20px; left: 20px; transform: scaleY(-1); }
+  .corner-br { bottom: 20px; right: 20px; transform: scale(-1); }
+
+  /* ── TOP BAR ── */
+  .top-bar {
+    position: absolute;
+    top: 20px;
+    left: 120px;
+    right: 120px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .stream-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--neon-violet);
+    text-shadow: 0 0 10px var(--neon-violet), 0 0 30px var(--neon-violet-glow), 0 0 60px var(--neon-violet-glow);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    animation: glitch 6s infinite;
+  }
+  .stream-title span {
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px var(--neon-cyan), 0 0 30px var(--neon-cyan-glow);
+  }
+
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 0, 60, 0.15);
+    border: 1px solid rgba(255, 0, 60, 0.6);
+    padding: 6px 18px;
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ff003c;
+    text-shadow: 0 0 10px #ff003c;
+    letter-spacing: 3px;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .live-badge::before {
+    content: '';
+    width: 8px; height: 8px;
+    background: #ff003c;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #ff003c;
+    animation: pulse-live 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse-live { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+  .top-time {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 8px var(--neon-cyan-glow);
+    letter-spacing: 2px;
+  }
+
+  /* ── DIVIDER LINE TOP ── */
+  .divider-top {
+    position: absolute;
+    top: 88px;
+    left: 20px;
+    right: 20px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon-violet), var(--neon-cyan), var(--neon-violet), transparent);
+    box-shadow: 0 0 8px var(--neon-violet-glow), 0 0 16px var(--neon-cyan-glow);
+  }
+
+  /* ── GLITCH ── */
+  @keyframes glitch {
+    0%,90%,100% { clip-path: none; transform: none; }
+    92% { clip-path: polygon(0 20%,100% 20%,100% 40%,0 40%); transform: translate(-3px,0); }
+    94% { clip-path: polygon(0 55%,100% 55%,100% 75%,0 75%); transform: translate(3px,0); }
+    96% { clip-path: none; transform: none; }
+  }
+
+
+
+  /* ── DECORATIVE GRID ── */
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+
+<!-- Coins -->
+<div class="corner corner-tl"></div>
+<div class="corner corner-tr"></div>
+<div class="corner corner-bl"></div>
+<div class="corner corner-br"></div>
+
+<!-- Top Bar -->
+<div class="top-bar">
+  <div class="stream-title">Yuri<span>kane</span></div>
+  <div class="live-badge">LIVE</div>
+  <div class="top-time" id="clock">00:00:00</div>
+</div>
+
+<div class="divider-top"></div>
+
+<script>
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').textContent = h + ':' + m + ':' + s;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+socket.on('event', function(data) {
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+  window.dispatchEvent(new MessageEvent('message', {
+    data: { type: data.type, message: msg }
+  }));
+});
+socket.on('connect', function() { console.log('Socket connecte'); });
+socket.on('disconnect', function() { console.log('Socket deconnecte'); });
+</script>
+</body>
+</html>

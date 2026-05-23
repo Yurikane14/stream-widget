@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Just Chatting — Cyberpunk Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan: #00f5ff;
+    --neon-violet-glow: rgba(191,0,255,0.6);
+    --neon-cyan-glow: rgba(0,245,255,0.6);
+    --dark-bg: #050008;
+    --panel-bg: rgba(5,0,15,0.88);
+  }
+  body {
+    width:1920px; height:1080px;
+    background:transparent;
+    overflow:hidden;
+    font-family:'Share Tech Mono', monospace;
+    position:relative;
+  }
+  body::before {
+    content:''; position:fixed; inset:0;
+    background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);
+    pointer-events:none; z-index:1000;
+  }
+
+  /* ── CORNERS ── */
+  .corner { position:absolute; width:80px; height:80px; z-index:10; }
+  .corner::before { content:''; position:absolute; background:var(--neon-violet); width:100%; height:3px; box-shadow:0 0 10px var(--neon-violet),0 0 20px var(--neon-violet-glow); }
+  .corner::after  { content:''; position:absolute; background:var(--neon-violet); width:3px; height:100%; box-shadow:0 0 10px var(--neon-violet),0 0 20px var(--neon-violet-glow); }
+  .corner.tl{top:20px;left:20px;} .corner.tr{top:20px;right:20px;transform:scaleX(-1);}
+  .corner.bl{bottom:20px;left:20px;transform:scaleY(-1);} .corner.br{bottom:20px;right:20px;transform:scale(-1);}
+
+  /* ── TOP BAR ── */
+  .top-bar {
+    position:absolute; top:20px; left:120px; right:120px;
+    height:60px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .stream-title {
+    font-family:'Orbitron',monospace; font-size:22px; font-weight:900;
+    color:var(--neon-violet); text-shadow:0 0 10px var(--neon-violet),0 0 30px var(--neon-violet-glow);
+    letter-spacing:4px; text-transform:uppercase;
+  }
+  .stream-title span { color:var(--neon-cyan); text-shadow:0 0 10px var(--neon-cyan); }
+
+  .mode-badge {
+    padding: 6px 22px;
+    border: 1px solid var(--neon-cyan);
+    background: rgba(0,245,255,0.06);
+    font-family:'Orbitron',monospace; font-size:13px; font-weight:700;
+    color: var(--neon-cyan); text-shadow:0 0 8px var(--neon-cyan);
+    letter-spacing:3px;
+    clip-path: polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+    display:flex; align-items:center; gap:8px;
+  }
+  .mode-badge::before {
+    content:'';
+    width:8px; height:8px; border-radius:50%;
+    background:var(--neon-cyan); box-shadow:0 0 8px var(--neon-cyan);
+    animation:pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  .top-time { font-size:16px; color:var(--neon-cyan); text-shadow:0 0 8px var(--neon-cyan-glow); letter-spacing:2px; }
+
+  .divider-top {
+    position:absolute; top:88px; left:20px; right:20px; height:1px;
+    background:linear-gradient(90deg,transparent,var(--neon-violet),var(--neon-cyan),var(--neon-violet),transparent);
+    box-shadow:0 0 8px var(--neon-violet-glow),0 0 16px var(--neon-cyan-glow);
+  }
+  .divider-bottom {
+    position:absolute; bottom:88px; left:20px; right:20px; height:1px;
+    background:linear-gradient(90deg,transparent,var(--neon-cyan),var(--neon-violet),var(--neon-cyan),transparent);
+    box-shadow:0 0 8px var(--neon-cyan-glow),0 0 16px var(--neon-violet-glow);
+  }
+
+  /* ── WEBCAM (big center-left) ── */
+  .webcam-frame {
+    position:absolute;
+    top:110px; left:30px;
+    width:820px; height:615px;
+    border:2px solid var(--neon-violet);
+    box-shadow:0 0 20px var(--neon-violet-glow),0 0 40px rgba(191,0,255,0.2),inset 0 0 30px rgba(191,0,255,0.04);
+    background:rgba(5,0,15,0.25);
+    clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,24px 100%,0 calc(100% - 24px));
+  }
+  .webcam-frame::before {
+    content:'CAM // JUST CHATTING';
+    position:absolute; top:-15px; left:20px;
+    background:#050008; padding:0 10px;
+    font-size:11px; color:var(--neon-violet); text-shadow:0 0 8px var(--neon-violet); letter-spacing:2px;
+  }
+  .webcam-tl { position:absolute; top:-2px; left:-2px; width:30px; height:30px; border-top:3px solid var(--neon-cyan); border-left:3px solid var(--neon-cyan); box-shadow:0 0 8px var(--neon-cyan); }
+  .webcam-br { position:absolute; bottom:-2px; right:-2px; width:30px; height:30px; border-bottom:3px solid var(--neon-cyan); border-right:3px solid var(--neon-cyan); box-shadow:0 0 8px var(--neon-cyan); }
+
+  /* ── TOPIC PANEL ── */
+  .topic-panel {
+    position:absolute;
+    top:110px; right:30px;
+    width:1040px; height:240px;
+    background:var(--panel-bg);
+    border:1px solid var(--border-cyan, rgba(0,245,255,0.3));
+    box-shadow:0 0 30px rgba(0,245,255,0.08);
+    clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,0 100%);
+    padding: 20px 28px;
+    display:flex; flex-direction:column; gap:12px;
+  }
+  .topic-header {
+    font-family:'Orbitron',monospace; font-size:11px; font-weight:700;
+    color:var(--neon-cyan); text-shadow:0 0 8px var(--neon-cyan);
+    letter-spacing:4px; border-bottom:1px solid rgba(0,245,255,0.15); padding-bottom:10px;
+  }
+  .topic-title {
+    font-family:'Orbitron',monospace; font-size:24px; font-weight:700;
+    color:rgba(232,213,255,0.9); letter-spacing:2px; line-height:1.3;
+  }
+  .topic-desc {
+    font-size:13px; color:rgba(232,213,255,0.5); letter-spacing:1px; line-height:1.7;
+  }
+  .topic-tags { display:flex; gap:10px; flex-wrap:wrap; }
+  .tag {
+    padding:4px 14px; font-size:11px; letter-spacing:2px; text-transform:uppercase;
+    clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+  }
+  .tag-v { border:1px solid var(--neon-violet); color:var(--neon-violet); text-shadow:0 0 6px var(--neon-violet); background:rgba(191,0,255,0.06); }
+  .tag-c { border:1px solid var(--neon-cyan); color:var(--neon-cyan); text-shadow:0 0 6px var(--neon-cyan); background:rgba(0,245,255,0.06); }
+
+  /* ── CHAT LARGE (right side) ── */
+  .chat-panel {
+    position:absolute;
+    top:368px; right:30px;
+    width:1040px; height:360px;
+    background:var(--panel-bg);
+    border:1px solid rgba(191,0,255,0.3);
+    box-shadow:0 0 20px rgba(191,0,255,0.06);
+    clip-path:polygon(0 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%);
+    overflow:hidden;
+  }
+  .chat-header {
+    background:linear-gradient(90deg,rgba(191,0,255,0.1),transparent);
+    padding:10px 18px;
+    font-family:'Orbitron',monospace; font-size:11px; font-weight:700;
+    color:var(--neon-violet); text-shadow:0 0 8px var(--neon-violet); letter-spacing:3px;
+    border-bottom:1px solid rgba(191,0,255,0.15);
+  }
+  .chat-messages { padding:6px 0; overflow:hidden; height:calc(100% - 40px); }
+  .cm {
+    padding:7px 18px; border-bottom:1px solid rgba(191,0,255,0.07);
+    font-size:13px; color:rgba(232,213,255,0.85); line-height:1.5;
+  }
+  .cm-user { font-weight:bold; margin-right:8px; }
+  .cm-user.mod { color:var(--neon-violet); text-shadow:0 0 6px var(--neon-violet); }
+  .cm-user.sub { color:var(--neon-cyan); text-shadow:0 0 6px var(--neon-cyan); }
+  .cm-user.vip { color:#ffaa00; text-shadow:0 0 6px #ffaa00; }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    position:absolute;
+    top:736px; right:30px;
+    width:1040px; height:60px;
+    background:var(--panel-bg);
+    border:1px solid rgba(0,245,255,0.2);
+    display:flex; align-items:center;
+    padding:0 24px; gap:30px;
+    justify-content:space-between;
+    clip-path:polygon(0 0,100% 0,100% 100%,16px 100%,0 calc(100% - 16px));
+  }
+  .sb-item { display:flex; align-items:center; gap:10px; }
+  .sb-label { font-size:11px; color:rgba(232,213,255,0.35); letter-spacing:2px; text-transform:uppercase; }
+  .sb-val {
+    font-family:'Orbitron',monospace; font-size:16px; font-weight:700;
+    color:var(--neon-cyan); text-shadow:0 0 8px var(--neon-cyan);
+  }
+  .sb-val.v { color:var(--neon-violet); text-shadow:0 0 8px var(--neon-violet); }
+  .sb-sep { width:1px; height:30px; background:rgba(191,0,255,0.2); }
+
+  /* ── BOTTOM BAR ── */
+  .bottom-bar {
+    position:absolute; bottom:20px; left:120px; right:120px;
+    height:60px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .social-badges { display:flex; gap:14px; }
+  .social-badge {
+    padding:5px 16px; border:1px solid rgba(0,245,255,0.4);
+    background:rgba(0,245,255,0.04); font-size:13px;
+    color:var(--neon-cyan); text-shadow:0 0 6px var(--neon-cyan-glow); letter-spacing:1px;
+    clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+    display:flex; align-items:center; gap:8px;
+  }
+
+  /* scan crawl */
+  .scanline-crawl {
+    position:absolute; top:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg,transparent 0%,var(--neon-cyan) 50%,transparent 100%);
+    opacity:0.25; animation:scan-v 10s linear infinite; pointer-events:none; z-index:2;
+  }
+  @keyframes scan-v{0%{top:-3px}100%{top:1083px}}
+
+  .bg-grid {
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.025) 1px, transparent 1px);
+    background-size:60px 60px; pointer-events:none;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="scanline-crawl"></div>
+
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<div class="top-bar">
+  <div class="stream-title">YURI<span>KANE</span></div>
+  <div class="mode-badge">JUST CHATTING</div>
+  <div class="top-time" id="clock">00:00:00</div>
+</div>
+<div class="divider-top"></div>
+
+<!-- Webcam -->
+<div class="webcam-frame">
+  <div class="webcam-tl"></div>
+  <div class="webcam-br"></div>
+</div>
+
+<!-- Topic -->
+<div class="topic-panel">
+  <div class="topic-header">// SUJET_DU_JOUR</div>
+  <div class="topic-title">Discussion libre &amp; actualités gaming</div>
+  <div class="topic-desc">
+    On parle de tout et de rien — actualités jeux vidéo, anecdotes, questions de la communauté.<br>
+    N'hésitez pas à poser vos questions dans le chat !
+  </div>
+  <div class="topic-tags">
+    <span class="tag tag-v">Gaming</span>
+    <span class="tag tag-c">Discussion</span>
+    <span class="tag tag-v">IRL</span>
+    <span class="tag tag-c">Q&amp;A</span>
+  </div>
+</div>
+
+<!-- Chat -->
+<div class="chat-panel">
+  <div class="chat-header">// CHAT_LIVE</div>
+  <div class="chat-messages">
+  </div>
+</div>
+
+<!-- Stats bar -->
+<div class="stats-bar">
+  <div class="sb-item"><span class="sb-label">Viewers</span><span class="sb-val" id="viewers">0</span></div>
+  <div class="sb-sep"></div>
+  <div class="sb-item"><span class="sb-label">Followers</span><span class="sb-val v" id="followers">0</span></div>
+  <div class="sb-sep"></div>
+  <div class="sb-item"><span class="sb-label">Uptime</span><span class="sb-val" id="uptime">00:00:00</span></div>
+  <div class="sb-sep"></div>
+  <div class="sb-item"><span class="sb-label">Subs</span><span class="sb-val v" id="subs">0</span></div>
+  <div class="sb-sep"></div>
+  <div class="sb-item"><span class="sb-label">Bits</span><span class="sb-val" id="bits">0</span></div>
+</div>
+
+<div class="divider-bottom"></div>
+
+<div class="bottom-bar">
+  <div class="social-badges">
+    <div class="social-badge"><span>📺</span>twitch.tv/Yurikane</div>
+    <div class="social-badge"><span>🐦</span> instagram: @Yurikane14</div>
+  </div>
+  <div class="social-badge"><span>💬</span>discord.gg/Nexus Gear</div>
+</div>
+
+<script>
+  // ── HORLOGE ──
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').textContent = h+':'+m+':'+s;
+  }
+  setInterval(updateClock, 1000); updateClock();
+
+  // ── UPTIME ──
+  let uptimeSec = 0;
+  setInterval(() => {
+    uptimeSec++;
+    const h = String(Math.floor(uptimeSec/3600)).padStart(2,'0');
+    const m = String(Math.floor((uptimeSec%3600)/60)).padStart(2,'0');
+    const s = String(uptimeSec%60).padStart(2,'0');
+    document.getElementById('uptime').textContent = h+':'+m+':'+s;
+  }, 1000);
+
+  // ── STATS EN TEMPS RÉEL ──
+  var STATS = {
+    viewers:   0,
+    followers: 0,
+    subs:      0,
+    bits:      0,
+  };
+
+  function updateStats() {
+    document.getElementById('viewers').textContent    = STATS.viewers.toLocaleString('fr-FR');
+    document.getElementById('followers').textContent  = STATS.followers.toLocaleString('fr-FR');
+    document.getElementById('subs').textContent       = STATS.subs.toLocaleString('fr-FR');
+    document.getElementById('bits').textContent       = STATS.bits.toLocaleString('fr-FR');
+  }
+
+  // ── CHAT EN TEMPS RÉEL ──
+  var USER_COLORS = ['#00f5ff','#bf00ff','#ff00aa','#00ff88','#ff6600','#ffcc00'];
+  var colorMap = {};
+  function getUserColor(name) {
+    if (!colorMap[name]) {
+      colorMap[name] = USER_COLORS[Object.keys(colorMap).length % USER_COLORS.length];
+    }
+    return colorMap[name];
+  }
+
+  function addChatMessage(name, message, badges) {
+    var container = document.querySelector('.chat-messages');
+    var el = document.createElement('div');
+    el.classList.add('cm');
+    var color = getUserColor(name);
+
+    var badgeClass = '';
+    if (badges && badges.includes('broadcaster')) badgeClass = 'mod';
+    else if (badges && badges.includes('moderator')) badgeClass = 'mod';
+    else if (badges && badges.includes('subscriber')) badgeClass = 'sub';
+    else if (badges && badges.includes('vip')) badgeClass = 'vip';
+
+    el.innerHTML = '<span class="cm-user ' + badgeClass + '" style="color:' + color + ';text-shadow:0 0 6px ' + color + '">'
+      + escHtml(name) + '</span>' + escHtml(message);
+
+    container.appendChild(el);
+
+    // Garder max 12 messages
+    var msgs = container.querySelectorAll('.cm');
+    if (msgs.length > 12) msgs[0].remove();
+
+    // Scroll vers le bas
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+
+socket.on('connect', function() {
+  console.log('Socket connecte');
+});
+
+socket.on('event', function(data) {
+  console.log('EVENT:', data.type, JSON.stringify(data));
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+
+  if (data.type === 'chatMessage') {
+    addChatMessage(
+      msg.displayName || msg.name || 'viewer',
+      msg.text || msg.message || '',
+      msg.badges || []
+    );
+  }
+
+  if (data.type === 'follow')       { STATS.followers++; updateStats(); }
+  if (data.type === 'subscription') { STATS.subs++;       updateStats(); }
+  if (data.type === 'bits')         { STATS.bits += parseInt(msg.amount)||0; updateStats(); }
+  if (data.type === 'viewerCount')  { STATS.viewers = msg.count||0; updateStats(); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>BRB — Cyberpunk Overlay</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan: #00f5ff;
+    --neon-violet-glow: rgba(191,0,255,0.6);
+    --neon-cyan-glow: rgba(0,245,255,0.6);
+    --dark-bg: #030006;
+    --panel-bg: rgba(5,0,15,0.92);
+  }
+  
+  body {
+    width: 1920px; height: 1080px;
+    background: var(--dark-bg);
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+
+  /* scanlines */
+  body::after {
+    content:''; position:fixed; inset:0;
+    background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.1) 2px,rgba(0,0,0,0.1) 4px);
+    pointer-events:none; z-index:999;
+  }
+
+  /* BG */
+  .bg-grid {
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(191,0,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.04) 1px, transparent 1px);
+    background-size: 70px 70px;
+  }
+  .bg-radial {
+    position:absolute; inset:0;
+    background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(191,0,255,0.06) 0%, transparent 70%);
+  }
+
+  /* ── MAIN CARD ── */
+  .card {
+    position: relative; z-index:10;
+    width: 700px;
+    padding: 50px 60px;
+    background: var(--panel-bg);
+    border: 1px solid rgba(191,0,255,0.4);
+    box-shadow: 0 0 60px rgba(191,0,255,0.12), 0 0 120px rgba(0,245,255,0.06);
+    clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 30px 100%, 0 calc(100% - 30px));
+    text-align: center;
+  }
+
+  /* ── BIG ICON ── */
+  .brb-icon {
+    font-size: 70px;
+    margin-bottom: 20px;
+    filter: drop-shadow(0 0 20px rgba(0,245,255,0.8));
+    animation: float-icon 3s ease-in-out infinite;
+  }
+  @keyframes float-icon { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+
+  .brb-tag {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 8px;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 10px var(--neon-cyan);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .brb-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 62px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-violet));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 20px rgba(0,245,255,0.7)) drop-shadow(0 0 40px rgba(191,0,255,0.5));
+    margin-bottom: 10px;
+  }
+
+  .brb-sub {
+    font-size: 16px;
+    color: rgba(232,213,255,0.55);
+    letter-spacing: 3px;
+    margin-bottom: 36px;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon-violet), var(--neon-cyan), var(--neon-violet), transparent);
+    box-shadow: 0 0 8px var(--neon-violet-glow);
+    margin: 0 -20px 30px;
+  }
+
+  /* ── REASON BOX ── */
+  .reason-box {
+    background: rgba(0,245,255,0.03);
+    border: 1px solid rgba(0,245,255,0.15);
+    padding: 16px 24px;
+    margin-bottom: 28px;
+    font-size: 15px;
+    color: rgba(232,213,255,0.8);
+    letter-spacing: 1px;
+    line-height: 1.6;
+    clip-path: polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+  }
+  .reason-box .label {
+    font-size: 10px;
+    color: var(--neon-violet);
+    text-shadow: 0 0 6px var(--neon-violet);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+  }
+
+  /* ── TIMER ── */
+  .timer-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .timer-label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--neon-violet);
+    text-shadow: 0 0 8px var(--neon-violet);
+    text-transform: uppercase;
+  }
+  .timer-display {
+    font-family: 'Orbitron', monospace;
+    font-size: 48px;
+    font-weight: 700;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 20px var(--neon-cyan), 0 0 40px var(--neon-cyan-glow);
+    letter-spacing: 6px;
+  }
+  .timer-bar {
+    width: 340px; height: 6px;
+    background: rgba(0,245,255,0.08);
+    border: 1px solid rgba(0,245,255,0.2);
+    overflow: hidden;
+    clip-path: polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+  }
+  .timer-bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--neon-violet), var(--neon-cyan));
+    box-shadow: 0 0 10px var(--neon-cyan);
+    transform-origin: left;
+    animation: drainbar 600s linear forwards;
+  }
+  @keyframes drainbar { from{width:100%} to{width:0%} }
+
+  /* ── SOCIAL ── */
+  .social-chips {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .social-chip {
+    padding: 6px 18px;
+    border: 1px solid rgba(191,0,255,0.4);
+    color: var(--neon-violet);
+    text-shadow: 0 0 6px var(--neon-violet);
+    font-size: 12px;
+    letter-spacing: 2px;
+    background: rgba(191,0,255,0.04);
+    clip-path: polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  }
+
+  /* ── CORNERS ── */
+  .corner { position:absolute; width:70px; height:70px; }
+  .corner::before { content:''; position:absolute; background:var(--neon-cyan); width:100%; height:2px; box-shadow:0 0 8px var(--neon-cyan); }
+  .corner::after  { content:''; position:absolute; background:var(--neon-cyan); width:2px; height:100%; box-shadow:0 0 8px var(--neon-cyan); }
+  .corner.tl { top:20px; left:20px; }
+  .corner.tr { top:20px; right:20px; transform:scaleX(-1); }
+  .corner.bl { bottom:20px; left:20px; transform:scaleY(-1); }
+  .corner.br { bottom:20px; right:20px; transform:scale(-1); }
+
+  /* ── PARTICLES ── */
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    animation: float-particle linear infinite;
+    pointer-events: none;
+  }
+  @keyframes float-particle {
+    0% { transform: translateY(1100px) translateX(0); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { transform: translateY(-50px) translateX(var(--drift)); opacity: 0; }
+  }
+
+  /* ── TICKER ── */
+  .ticker {
+    position: absolute; bottom:0; left:0; right:0; height:38px;
+    background: rgba(0,0,0,0.6);
+    border-top: 1px solid rgba(0,245,255,0.3);
+    display: flex; align-items: center;
+    overflow: hidden; z-index:20;
+  }
+  .ticker-label {
+    padding: 0 20px;
+    background: var(--neon-violet);
+    height: 100%; display: flex; align-items: center;
+    font-family: 'Orbitron', monospace; font-size:11px; font-weight:700;
+    color:#000; letter-spacing:2px; flex-shrink:0;
+  }
+  .ticker-content {
+    white-space: nowrap;
+    animation: ticker-scroll 28s linear infinite;
+    font-size:13px; color:rgba(232,213,255,0.6); letter-spacing:2px; padding-left:40px;
+  }
+  @keyframes ticker-scroll { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-radial"></div>
+
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<div class="card">
+  <div class="brb-icon">☕</div>
+  <div class="brb-tag">// Statut : absent</div>
+  <div class="brb-title">BRB</div>
+  <div class="brb-sub">Be Right Back — Retour imminent</div>
+
+  <div class="divider"></div>
+
+  <div class="reason-box">
+    <span class="label">⟡ Message du streamer</span>
+    Courte pause ! Je reviens très vite, ne partez pas 🔥<br>
+    En attendant, chattez entre vous !
+  </div>
+
+  <div class="timer-section">
+    <div class="timer-label">⟡ Retour estimé ⟡</div>
+    <div class="timer-display" id="brb-timer">10:00</div>
+    <div class="timer-bar"><div class="timer-bar-fill"></div></div>
+  </div>
+
+  <div class="social-chips">
+    <div class="social-chip">📺 twitch.tv/Yurikane</div>
+    <div class="social-chip">💬 discord.gg/NEXUS GEAR</div>
+    <div class="social-chip">🐦 @Yurikane14</div>
+  </div>
+</div>
+
+<div class="ticker">
+  <div class="ticker-label">BRB</div>
+  <div class="ticker-content">
+    ⟡ Le streamer est en pause — retour très bientôt ! &nbsp;&nbsp;&nbsp;&nbsp;
+    ⟡ Profitez pour rejoindre le Discord : discord.gg/NEXUS GEAR &nbsp;&nbsp;&nbsp;&nbsp;
+    ⟡ Laissez un message dans le chat ! &nbsp;&nbsp;&nbsp;&nbsp;
+    ⟡ Suivez le stream pour être notifié à chaque live &nbsp;&nbsp;&nbsp;&nbsp;
+    ⟡ Le streamer est en pause — retour très bientôt ! &nbsp;&nbsp;&nbsp;&nbsp;
+    ⟡ Profitez pour rejoindre le Discord : discord.gg/NEXUS GEAR &nbsp;&nbsp;&nbsp;&nbsp;
+    ⟡ Laissez un message dans le chat ! &nbsp;&nbsp;&nbsp;&nbsp;
+    ⟡ Suivez le stream pour être notifié à chaque live &nbsp;&nbsp;&nbsp;&nbsp;
+  </div>
+</div>
+
+<script>
+  // BRB countdown 10min
+  let sec = 10 * 60;
+  function tickBrb() {
+    const m = String(Math.floor(sec/60)).padStart(2,'0');
+    const s = String(sec%60).padStart(2,'0');
+    document.getElementById('brb-timer').textContent = m+':'+s;
+    if (sec > 0) sec--;
+  }
+  setInterval(tickBrb, 1000);
+  tickBrb();
+
+  // Particles
+  const colors = ['#bf00ff','#00f5ff','#7700cc'];
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div');
+    p.classList.add('particle');
+    const size = Math.random() * 4 + 2;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      box-shadow: 0 0 ${size*3}px currentColor;
+      left:${Math.random()*100}%;
+      animation-duration:${6 + Math.random()*10}s;
+      animation-delay:${Math.random()*8}s;
+      --drift:${(Math.random()-0.5)*200}px;
+      opacity:0;
+    `;
+    document.body.appendChild(p);
+  }
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+socket.on('event', function(data) {
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+  window.dispatchEvent(new MessageEvent('message', {
+    data: { type: data.type, message: msg }
+  }));
+});
+socket.on('connect', function() { console.log('Socket connecte'); });
+socket.on('disconnect', function() { console.log('Socket deconnecte'); });
+</script>
+</body>
+</html>

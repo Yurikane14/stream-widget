@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Alert Box — Cyberpunk NeonNet</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan:   #00f5ff;
+    --neon-green:  #00ff88;
+    --neon-gold:   #ffcc00;
+    --neon-red:    #ff003c;
+    --vg: rgba(191,0,255,0.6);
+    --cg: rgba(0,245,255,0.6);
+    --dark: #050008;
+  }
+  body {
+    background: transparent;
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+    width: 600px;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ══════════════════════════════════════
+     CONTENEUR PRINCIPAL D'ALERTE
+  ══════════════════════════════════════ */
+  .alert-wrap {
+    display: none;
+    position: relative;
+    width: 580px;
+    padding: 22px 28px 22px 22px;
+    background: rgba(5,0,15,0.96);
+    clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+    animation: alert-in 0.5s cubic-bezier(.16,1,.3,1) forwards,
+               alert-out 0.4s ease-in 4.6s forwards;
+  }
+  .alert-wrap.show { display: flex; align-items: center; gap: 18px; }
+
+  @keyframes alert-in {
+    from { opacity:0; transform:translateY(-30px) scale(0.94); }
+    to   { opacity:1; transform:translateY(0) scale(1); }
+  }
+  @keyframes alert-out {
+    from { opacity:1; transform:translateY(0) scale(1); }
+    to   { opacity:0; transform:translateY(-20px) scale(0.96); }
+  }
+
+  /* ── BORD GAUCHE coloré par type ── */
+  .alert-wrap::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--alert-color, var(--neon-cyan));
+    box-shadow: 0 0 12px var(--alert-color, var(--neon-cyan)),
+                0 0 24px var(--alert-color, var(--neon-cyan));
+  }
+
+  /* ── COIN BAS-DROIT ── */
+  .alert-wrap::after {
+    content: '';
+    position: absolute;
+    bottom: -1px; right: -1px;
+    width: 36px; height: 36px;
+    border-bottom: 2px solid var(--alert-color, var(--neon-cyan));
+    border-right:  2px solid var(--alert-color, var(--neon-cyan));
+    box-shadow: 2px 2px 10px var(--alert-color, var(--neon-cyan));
+  }
+
+  /* ── BORD EXTÉRIEUR ── */
+  .alert-border {
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+    border: 1px solid var(--alert-color, var(--neon-cyan));
+    box-shadow: 0 0 20px color-mix(in srgb, var(--alert-color, var(--neon-cyan)) 40%, transparent),
+                inset 0 0 30px color-mix(in srgb, var(--alert-color, var(--neon-cyan)) 5%, transparent);
+    pointer-events: none;
+  }
+
+  /* ── ICONE ── */
+  .alert-icon {
+    font-size: 42px;
+    flex-shrink: 0;
+    filter: drop-shadow(0 0 12px var(--alert-color, var(--neon-cyan)));
+    animation: icon-pulse 0.6s ease-out 0.3s both;
+  }
+  @keyframes icon-pulse {
+    0%   { transform: scale(0.3) rotate(-20deg); opacity:0; }
+    70%  { transform: scale(1.2) rotate(5deg); }
+    100% { transform: scale(1) rotate(0deg); opacity:1; }
+  }
+
+  /* ── TEXTE ── */
+  .alert-body { flex: 1; min-width:0; }
+
+  .alert-type {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--alert-color, var(--neon-cyan));
+    text-shadow: 0 0 8px var(--alert-color, var(--neon-cyan));
+    margin-bottom: 4px;
+    animation: fade-up 0.4s ease-out 0.2s both;
+  }
+
+  .alert-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 15px var(--alert-color, var(--neon-cyan));
+    letter-spacing: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: fade-up 0.4s ease-out 0.35s both;
+  }
+
+  .alert-msg {
+    font-size: 13px;
+    color: rgba(232,213,255,0.7);
+    letter-spacing: 1px;
+    margin-top: 4px;
+    animation: fade-up 0.4s ease-out 0.5s both;
+  }
+
+  @keyframes fade-up {
+    from { opacity:0; transform:translateY(8px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  /* ── BADGE VALEUR (bits/dons/mois) ── */
+  .alert-badge {
+    flex-shrink: 0;
+    padding: 8px 16px;
+    background: color-mix(in srgb, var(--alert-color, var(--neon-cyan)) 10%, transparent);
+    border: 1px solid var(--alert-color, var(--neon-cyan));
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--alert-color, var(--neon-cyan));
+    text-shadow: 0 0 10px var(--alert-color, var(--neon-cyan));
+    letter-spacing: 2px;
+    clip-path: polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);
+    animation: badge-pop 0.5s cubic-bezier(.16,1,.3,1) 0.6s both;
+  }
+  @keyframes badge-pop {
+    from { opacity:0; transform:scale(0.5); }
+    to   { opacity:1; transform:scale(1); }
+  }
+
+  /* ── SCAN LINE ANIMÉE ── */
+  .alert-scan {
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--alert-color, var(--neon-cyan)), transparent);
+    opacity: 0.6;
+    animation: scan-h 0.8s ease-out 0.1s both;
+  }
+  @keyframes scan-h {
+    from { top: 0; opacity: 0.8; }
+    to   { top: 100%; opacity: 0; }
+  }
+
+  /* ── GLITCH SUR LE NOM ── */
+  @keyframes glitch-name {
+    0%,88%,100% { clip-path:none; transform:none; color:#fff; }
+    90% { clip-path:polygon(0 20%,100% 20%,100% 45%,0 45%); transform:translate(-3px,0); }
+    92% { clip-path:polygon(0 55%,100% 55%,100% 80%,0 80%); transform:translate(3px,0); }
+    94% { clip-path:none; transform:none; }
+  }
+  .alert-name { animation: fade-up 0.4s ease-out 0.35s both, glitch-name 3s 1.5s infinite; }
+
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════
+     STRUCTURE ALERTE (injectée par JS)
+════════════════════════════════════ -->
+<div class="alert-wrap" id="alertBox">
+  <div class="alert-border"></div>
+  <div class="alert-scan"></div>
+  <div class="alert-icon" id="alertIcon">⟡</div>
+  <div class="alert-body">
+    <div class="alert-type"  id="alertType">TYPE</div>
+    <div class="alert-name"  id="alertName">Nom</div>
+    <div class="alert-msg"   id="alertMsg"></div>
+  </div>
+  <div class="alert-badge" id="alertBadge" style="display:none"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   CONFIGURATION DES TYPES D'ALERTES
+   Modifie les textes/icônes ici si besoin
+════════════════════════════════════════ */
+const ALERT_CONFIG = {
+  follow: {
+    label:  '⟡ Nouveau Follow',
+    icon:   '➕',
+    color:  '#00f5ff',
+    msg:    (name) => `${name} a follow la chaîne !`,
+    badge:  null,
+  },
+  sub: {
+    label:  '★ Abonnement',
+    icon:   '⭐',
+    color:  '#bf00ff',
+    msg:    (name, tier) => `${name} s'est abonné — ${tier || 'Tier 1'} !`,
+    badge:  (months) => months ? `${months} mois` : 'Tier 1',
+  },
+  resub: {
+    label:  '★ Réabonnement',
+    icon:   '🔄',
+    color:  '#bf00ff',
+    msg:    (name) => `${name} se réabonne !`,
+    badge:  (months) => `${months || 1} mois`,
+  },
+  giftsub: {
+    label:  '🎁 Sub Offert',
+    icon:   '🎁',
+    color:  '#ff00aa',
+    msg:    (name, count) => `${name} offre ${count || 1} sub(s) !`,
+    badge:  (count) => `x${count || 1}`,
+  },
+  bits: {
+    label:  '♦ Bits',
+    icon:   '💎',
+    color:  '#00ff88',
+    msg:    (name) => `${name} a envoyé des Bits !`,
+    badge:  (amount) => `${amount || 0} bits`,
+  },
+  donation: {
+    label:  '💸 Donation',
+    icon:   '💸',
+    color:  '#ffcc00',
+    msg:    (name) => `${name} a fait un don !`,
+    badge:  (amount) => `${amount || '0.00'}€`,
+  },
+  raid: {
+    label:  '⚡ RAID',
+    icon:   '⚡',
+    color:  '#ff6600',
+    msg:    (name, count) => `${name} raid avec ${count || 0} viewers !`,
+    badge:  (count) => `${count || 0} viewers`,
+  },
+  host: {
+    label:  '📡 HOST',
+    icon:   '📡',
+    color:  '#00ccff',
+    msg:    (name, count) => `${name} host avec ${count || 0} viewers !`,
+    badge:  (count) => `${count || 0} viewers`,
+  },
+};
+
+/* ════════════════════════════════════════
+   MOTEUR D'ALERTE
+════════════════════════════════════════ */
+const box     = document.getElementById('alertBox');
+const iconEl  = document.getElementById('alertIcon');
+const typeEl  = document.getElementById('alertType');
+const nameEl  = document.getElementById('alertName');
+const msgEl   = document.getElementById('alertMsg');
+const badgeEl = document.getElementById('alertBadge');
+
+let queue = [];
+let playing = false;
+
+function showAlert(type, name, extra) {
+  queue.push({ type, name, extra });
+  if (!playing) processQueue();
+}
+
+function processQueue() {
+  if (!queue.length) { playing = false; return; }
+  playing = true;
+  const { type, name, extra } = queue.shift();
+  const cfg = ALERT_CONFIG[type];
+  if (!cfg) { processQueue(); return; }
+
+  // Appliquer la couleur
+  box.style.setProperty('--alert-color', cfg.color);
+
+  // Remplir le contenu
+  iconEl.textContent  = cfg.icon;
+  typeEl.textContent  = cfg.label;
+  nameEl.textContent  = name || 'Viewer';
+  msgEl.textContent   = cfg.msg(name, extra);
+
+  if (cfg.badge) {
+    badgeEl.textContent = cfg.badge(extra);
+    badgeEl.style.display = 'block';
+  } else {
+    badgeEl.style.display = 'none';
+  }
+
+  // Forcer le rechargement des animations
+  box.classList.remove('show');
+  void box.offsetWidth;
+  box.classList.add('show');
+
+  // Durée totale : 5s (0.5 in + 4.1 hold + 0.4 out)
+  setTimeout(() => {
+    box.classList.remove('show');
+    setTimeout(processQueue, 600);
+  }, 5000);
+}
+
+/* ════════════════════════════════════════
+   ÉCOUTE DES ÉVÉNEMENTS STREAMLABS/SE
+   Ces fonctions sont appelées par
+   Streamlabs ou StreamElements via
+   l'API websocket automatiquement.
+════════════════════════════════════════ */
+
+// ── Streamlabs WebSocket API ──────────
+window.addEventListener('message', (e) => {
+  if (!e.data || typeof e.data !== 'object') return;
+  const { type, event, message } = e.data;
+
+  if (type === 'follow')    showAlert('follow',    message?.name);
+  if (type === 'subscription') {
+    const months = message?.months;
+    if (months > 1) showAlert('resub', message?.name, months);
+    else            showAlert('sub',   message?.name, message?.subPlan);
+  }
+  if (type === 'subscriptionGift') showAlert('giftsub', message?.gifterName, message?.amount);
+  if (type === 'bits')      showAlert('bits',     message?.name, message?.amount);
+  if (type === 'donation')  showAlert('donation', message?.name, message?.amount);
+  if (type === 'raid')      showAlert('raid',     message?.name, message?.raiders);
+  if (type === 'host')      showAlert('host',     message?.name, message?.viewers);
+});
+
+
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+
+socket.on('event', function(data) {
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+  window.dispatchEvent(new MessageEvent('message', {
+    data: { type: data.type, message: msg }
+  }));
+});
+
+socket.on('connect', function() {
+  console.log('Socket connecté');
+});
+</script>
+
+</body>
+</html>
+</body>
+</html>

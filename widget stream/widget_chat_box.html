@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Chat Box — Cyberpunk NeonNet</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700&family=Rajdhani:wght@600&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan:   #00f5ff;
+    --vg: rgba(191,0,255,0.5);
+    --cg: rgba(0,245,255,0.5);
+  }
+  
+body {
+    background: transparent;
+    font-family: 'Rajdhani', sans-serif;
+    width: 380px;
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  .chat-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: rgba(5,0,15,0.92);
+    border-top:    2px solid var(--neon-violet);
+    border-left:   1px solid rgba(191,0,255,0.35);
+    border-right:  1px solid rgba(191,0,255,0.35);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+  .chat-header-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--neon-cyan);
+    box-shadow: 0 0 8px var(--neon-cyan);
+    animation: dot-pulse 2s ease-in-out infinite;
+  }
+  @keyframes dot-pulse { 0%,100%{opacity:1} 50%{opacity:0.25} }
+  .chat-header-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--neon-violet);
+    text-shadow: 0 0 8px var(--neon-violet);
+  }
+
+  /* ── LISTE DE MESSAGES ── */
+  #chat-list {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0;
+    overflow: hidden;
+    max-height: 520px;
+  }
+
+  /* ── MESSAGE ── */
+  .msg {
+    padding: 7px 14px;
+    border-bottom: 1px solid rgba(191,0,255,0.08);
+    background: rgba(5,0,15,0.85);
+    border-left: 1px solid rgba(191,0,255,0.2);
+    border-right: 1px solid rgba(191,0,255,0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    animation: msg-slide 0.3s ease-out both;
+    position: relative;
+    overflow: hidden;
+  }
+  .msg::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--user-color, rgba(0,245,255,0.4));
+    box-shadow: 0 0 6px var(--user-color, rgba(0,245,255,0.4));
+  }
+  @keyframes msg-slide {
+    from { opacity:0; transform:translateX(-12px); }
+    to   { opacity:1; transform:translateX(0); }
+  }
+
+  .msg-top { display:flex; align-items:center; gap:8px; }
+
+  /* Badges */
+  .badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px; letter-spacing:1px;
+    padding: 1px 6px;
+    clip-path: polygon(3px 0%,100% 0%,calc(100% - 3px) 100%,0% 100%);
+    flex-shrink: 0;
+  }
+  .badge-mod      { background:rgba(0,245,255,0.15); border:1px solid rgba(0,245,255,0.4); color:var(--neon-cyan); }
+  .badge-sub      { background:rgba(191,0,255,0.12); border:1px solid rgba(191,0,255,0.4); color:var(--neon-violet); }
+  .badge-vip      { background:rgba(255,170,0,0.12); border:1px solid rgba(255,170,0,0.4); color:#ffaa00; }
+  .badge-streamer { background:rgba(0,255,136,0.12); border:1px solid rgba(0,255,136,0.4); color:#00ff88; }
+
+  .msg-user {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--user-color, var(--neon-cyan));
+    text-shadow: 0 0 6px var(--user-color, rgba(0,245,255,0.5));
+    white-space: nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  .msg-text {
+    font-size: 14px; font-weight: 600;
+    color: rgba(232,213,255,0.88);
+    line-height: 1.4;
+    padding-left: 2px;
+    word-break: break-word;
+  }
+
+  /* ── FOOTER ── */
+  .chat-footer {
+    padding: 6px 14px;
+    background: rgba(5,0,15,0.92);
+    border-bottom:  2px solid var(--neon-cyan);
+    border-left:    1px solid rgba(0,245,255,0.3);
+    border-right:   1px solid rgba(0,245,255,0.3);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+  .chat-footer-line {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-violet), transparent);
+    box-shadow: 0 0 6px var(--cg);
+  }
+
+</style>
+</head>
+<body>
+
+<div class="chat-header">
+  <div class="chat-header-dot"></div>
+  <div class="chat-header-title">// CHAT_FEED</div>
+</div>
+
+<div id="chat-list"></div>
+
+<div class="chat-footer">
+  <div class="chat-footer-line"></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   CONFIG — modifie la palette de couleurs
+   pour les pseudos (assigne aléatoirement)
+════════════════════════════════════════ */
+const USER_COLORS = [
+  '#00f5ff','#bf00ff','#ff00aa',
+  '#00ff88','#ff6600','#ffcc00',
+  '#00ccff','#cc44ff',
+];
+
+const MAX_MESSAGES = 8; // nb max de messages affichés
+let colorMap = {};
+
+function getUserColor(name) {
+  if (!colorMap[name]) {
+    colorMap[name] = USER_COLORS[Object.keys(colorMap).length % USER_COLORS.length];
+  }
+  return colorMap[name];
+}
+
+function addMessage({ name, message, badges = [] }) {
+  const list = document.getElementById('chat-list');
+  const color = getUserColor(name);
+
+  const el = document.createElement('div');
+  el.classList.add('msg');
+  el.style.setProperty('--user-color', color);
+
+  // Badges HTML
+  const badgeHTML = badges.map(b => {
+    const classes = {
+      mod: 'badge-mod', subscriber: 'badge-sub',
+      vip: 'badge-vip', broadcaster: 'badge-streamer',
+    };
+    const labels = {
+      mod: 'MOD', subscriber: 'SUB', vip: 'VIP', broadcaster: 'STREAM',
+    };
+    return `<span class="badge ${classes[b] || ''}">${labels[b] || b.toUpperCase()}</span>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="msg-top">
+      ${badgeHTML}
+      <span class="msg-user">${escHtml(name)}</span>
+    </div>
+    <div class="msg-text">${escHtml(message)}</div>
+  `;
+
+  list.prepend(el);
+
+  // Supprimer les anciens messages
+  const msgs = list.querySelectorAll('.msg');
+  if (msgs.length > MAX_MESSAGES) {
+    msgs[msgs.length - 1].remove();
+  }
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ════════════════════════════════════════
+   STREAMLABS / SE WEBSOCKET
+   Streamlabs injecte automatiquement
+   les messages via postMessage.
+════════════════════════════════════════ */
+window.addEventListener('message', (e) => {
+  if (!e.data) return;
+  const d = e.data;
+
+  // Format Streamlabs Chat Widget
+  if (d.type === 'chatMessage') {
+    addMessage({
+      name: d.message?.displayName || d.message?.name || 'viewer',
+      message: d.message?.text || '',
+      badges: d.message?.badges || [],
+    });
+  }
+});
+
+/* ════════════════════════════════════════
+   DÉMO (désactiver en production)
+════════════════════════════════════════ */
+const DEMO = false;
+if (DEMO) {
+  const demoMsgs = [
+    { name:'CyberNova',   message:'GG ez no diff !', badges:['subscriber'] },
+    { name:'xX_Ghost',    message:'c\'est quoi le jeu là ?', badges:[] },
+    { name:'NightOwl99',  message:'PogChamp PogChamp PogChamp', badges:['vip'] },
+    { name:'MODBOT',      message:'Soyez respectueux dans le chat !', badges:['mod'] },
+    { name:'SynthWave',   message:'T\'as un bon setup frr', badges:['subscriber'] },
+    { name:'Hexagon7',    message:'LULW LULW', badges:[] },
+    { name:'VoidRunner',  message:'c\'est quoi cette strat ?!', badges:[] },
+    { name:'PinkNeon',    message:'hype hype hype 🔥', badges:['subscriber'] },
+    { name:'ArcadeKing',  message:'comment t\'as fait ça ?', badges:[] },
+    { name:'NeonNet',     message:'Merci pour le sub !', badges:['broadcaster'] },
+    { name:'GlitchMode',  message:'clip clip clip', badges:[] },
+    { name:'RetroBot',    message:'la qualité vidéo est impec', badges:['vip'] },
+  ];
+  let i = 0;
+  function sendDemo() {
+    addMessage(demoMsgs[i % demoMsgs.length]);
+    i++;
+    setTimeout(sendDemo, 1800 + Math.random() * 1400);
+  }
+  setTimeout(sendDemo, 600);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+socket.on('event', function(data) {
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+  window.dispatchEvent(new MessageEvent('message', {
+    data: { type: data.type, message: msg }
+  }));
+});
+socket.on('connect', function() { console.log('Socket connecte'); });
+socket.on('disconnect', function() { console.log('Socket deconnecte'); });
+</script>
+</body>
+</html>

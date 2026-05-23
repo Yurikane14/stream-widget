@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Stream Timer — Cyberpunk NeonNet</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root {
+    --neon-violet: #bf00ff;
+    --neon-cyan:   #00f5ff;
+    --vg: rgba(191,0,255,0.5);
+    --cg: rgba(0,245,255,0.5);
+  }
+  
+  body {
+    background: transparent;
+    font-family: 'Share Tech Mono', monospace;
+    width: 260px;
+    overflow: hidden;
+  }
+
+  .timer-widget {
+    background: rgba(5,0,15,0.93);
+    border: 1px solid rgba(0,245,255,0.3);
+    box-shadow: 0 0 20px rgba(0,245,255,0.08), inset 0 0 20px rgba(0,245,255,0.02);
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    padding: 14px 18px 16px;
+    position: relative;
+    text-align: center;
+  }
+
+  /* coin accent */
+  .timer-widget::before {
+    content:'';
+    position:absolute; top:0; left:0;
+    width:22px; height:22px;
+    border-top:2px solid var(--neon-violet);
+    border-left:2px solid var(--neon-violet);
+    box-shadow: -2px -2px 8px var(--vg);
+  }
+  .timer-widget::after {
+    content:'';
+    position:absolute; bottom:0; right:0;
+    width:22px; height:22px;
+    border-bottom:2px solid var(--neon-cyan);
+    border-right:2px solid var(--neon-cyan);
+    box-shadow: 2px 2px 8px var(--cg);
+  }
+
+  .timer-label {
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: var(--neon-violet);
+    text-shadow: 0 0 6px var(--neon-violet);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .timer-display {
+    font-family: 'Orbitron', monospace;
+    font-size: 36px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    color: var(--neon-cyan);
+    text-shadow: 0 0 15px var(--neon-cyan), 0 0 30px var(--cg);
+    line-height: 1;
+    margin-bottom: 6px;
+    animation: timer-flicker 8s ease-in-out infinite;
+  }
+  @keyframes timer-flicker {
+    0%,94%,96%,100% { opacity:1; }
+    95% { opacity:0.7; }
+  }
+
+  .timer-subs {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(191,0,255,0.15);
+  }
+  .ts-item { display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .ts-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px; font-weight: 700;
+    color: var(--neon-violet);
+    text-shadow: 0 0 8px var(--neon-violet);
+  }
+  .ts-lbl { font-size: 9px; letter-spacing:2px; color:rgba(232,213,255,0.3); text-transform:uppercase; }
+  .ts-sep { width:1px; background:rgba(191,0,255,0.2); align-self:stretch; }
+
+  /* LIVE badge */
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px;
+    background: rgba(255,0,60,0.1);
+    border: 1px solid rgba(255,0,60,0.5);
+    margin-bottom: 8px;
+    clip-path: polygon(4px 0%,100% 0%,calc(100% - 4px) 100%,0% 100%);
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #ff003c;
+    box-shadow: 0 0 6px #ff003c;
+    animation: ldot 1s ease-in-out infinite;
+  }
+  @keyframes ldot { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  .live-text {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px; font-weight: 700;
+    color: #ff003c;
+    text-shadow: 0 0 6px #ff003c;
+    letter-spacing: 3px;
+  }
+
+</style>
+</head>
+<body>
+
+<div class="timer-widget">
+  <div class="live-badge">
+    <div class="live-dot"></div>
+    <div class="live-text">LIVE</div>
+  </div>
+  <div class="timer-label">// UPTIME</div>
+  <div class="timer-display" id="timerDisplay">00:00:00</div>
+  <div class="timer-subs">
+    <div class="ts-item">
+      <div class="ts-val" id="viewerCount">0</div>
+      <div class="ts-lbl">Viewers</div>
+    </div>
+    <div class="ts-sep"></div>
+    <div class="ts-item">
+      <div class="ts-val" id="subCount">0</div>
+      <div class="ts-lbl">Subs</div>
+    </div>
+    <div class="ts-sep"></div>
+    <div class="ts-item">
+      <div class="ts-val" id="followCount">0</div>
+      <div class="ts-lbl">Follows</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════
+   CONFIG
+════════════════════════════════════════ */
+const STATE = {
+  startTime: Date.now(),  // Streamlabs remplace par l'heure de début réelle
+  viewers:   0,
+  subs:      0,
+  follows:   0,
+};
+
+/* ── Timer loop ── */
+function updateTimer() {
+  const elapsed = Math.floor((Date.now() - STATE.startTime) / 1000);
+  const h = String(Math.floor(elapsed / 3600)).padStart(2,'0');
+  const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2,'0');
+  const s = String(elapsed % 60).padStart(2,'0');
+  document.getElementById('timerDisplay').textContent = h + ':' + m + ':' + s;
+}
+setInterval(updateTimer, 1000);
+updateTimer();
+
+function updateStats() {
+  document.getElementById('viewerCount').textContent = STATE.viewers.toLocaleString('fr-FR');
+  document.getElementById('subCount').textContent    = STATE.subs.toLocaleString('fr-FR');
+  document.getElementById('followCount').textContent = STATE.follows.toLocaleString('fr-FR');
+}
+
+/* ── Streamlabs listener ── */
+window.addEventListener('message', (e) => {
+  if (!e.data) return;
+  const d = e.data;
+  if (d.type === 'viewerCount')    { STATE.viewers = d.count || 0; updateStats(); }
+  if (d.type === 'follow')         { STATE.follows++; updateStats(); }
+  if (d.type === 'subscription')   { STATE.subs++;    updateStats(); }
+  if (d.type === 'streamStart')    { STATE.startTime = Date.now(); }
+});
+
+/* ── Démo ── */
+const DEMO = false;
+if (DEMO) {
+  STATE.viewers = 187;
+  STATE.subs    = 62;
+  STATE.follows = 1240;
+  updateStats();
+
+  // Simule des arrivées de viewers
+  setInterval(() => {
+    STATE.viewers += Math.floor(Math.random()*5 - 2);
+    STATE.viewers = Math.max(0, STATE.viewers);
+    updateStats();
+  }, 5000);
+
+  // Simule des follows
+  setInterval(() => {
+    if (Math.random() > 0.4) STATE.follows++;
+    updateStats();
+  }, 7000);
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+<script>
+var SOCKET_TOKEN = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJ0b2tlbiI6IkI4NzExRkVBNEFFMUUxMjFDNDQ5MDU2NTNGNEMxQkEwQkI4RTZEMUM4MTk5RTE2N0IzMTIyRDg0NDAyNkQ4QTExOTkyQzIyQjBCNzk4NDU3NEQwNjY2MTEyOTY4QUVBQzAxNjc4NEQxQzMzMEJBMTUwQUQ2M0FGQjQwQkNFQUIyQUQyMEFEQkU4MzY3MjUxNkIzQUI2QjYxRjc3MEM0QUNCQjk1NzZGREI2RjM2QTM3NTc0NTMwM0M5MzQ1MDNFNTU0NzJEQTkyQkQ0MUNFRTVBNDRDQ0Q4NkI0MjQ1MkM1MjM2Q0UyMEE1NkRGMjZGODk1MDgxRDBENTciLCJyZWFkX29ubHkiOnRydWUsInByZXZlbnRfbWFzdGVyIjp0cnVlLCJzdHJlYW1sYWJzX2lkIjoiNzMzMTczMjk5NzA2ODAyOTk1MiIsInR3aXRjaF9pZCI6IjQ2ODAwMDM3NSJ9.G71nwknmebJtq4jVR06bYuHsQK2zQyUtzkxMh6ak7NU'
+var socket = io('https://sockets.streamlabs.com', {
+  transports: ['websocket'],
+  query: { token: SOCKET_TOKEN }
+});
+socket.on('event', function(data) {
+  if (!data.message) return;
+  var msg = Array.isArray(data.message) ? data.message[0] : data.message;
+  window.dispatchEvent(new MessageEvent('message', {
+    data: { type: data.type, message: msg }
+  }));
+});
+socket.on('connect', function() { console.log('Socket connecte'); });
+socket.on('disconnect', function() { console.log('Socket deconnecte'); });
+</script>
+</body>
+</html>
